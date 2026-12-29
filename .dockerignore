@@ -11,6 +11,12 @@ ENV/
 downloads/
 .git
 .gitignore
+.github
+docs
 README.md
+TESTING.md
 .DS_Store
 *.log
+test_*.py
+pytest.ini
+podcasts.db.backup

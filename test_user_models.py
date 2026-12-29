@@ -1,8 +1,8 @@
 import pytest
 from datetime import datetime, UTC
 from flask import Flask
+from sqlalchemy.exc import IntegrityError
 from models import db, User, InvitationLink, UserRole
-from werkzeug.security import check_password_hash
 
 
 @pytest.fixture
@@ -138,7 +138,7 @@ class TestUserModel:
         user2.set_password('password')
         db.session.add(user2)
         
-        with pytest.raises(Exception):
+        with pytest.raises(IntegrityError):
             db.session.commit()
     
     def test_user_to_dict(self, app_context):
@@ -294,7 +294,7 @@ class TestInvitationLinkModel:
         inv2 = InvitationLink(token='same-token', created_by=creator.id)
         db.session.add(inv2)
         
-        with pytest.raises(Exception):
+        with pytest.raises(IntegrityError):
             db.session.commit()
     
     def test_invitation_to_dict(self, app_context):

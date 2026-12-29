@@ -2,6 +2,7 @@ import pytest
 import time
 from datetime import datetime, UTC
 from flask import Flask
+from sqlalchemy.exc import IntegrityError
 from models import db, Feed, Episode, DownloadStatus
 
 
@@ -94,7 +95,7 @@ class TestFeedModel:
         feed2 = Feed(original_url='https://example.com/feed.xml')
         db.session.add(feed2)
         
-        with pytest.raises(Exception):
+        with pytest.raises(IntegrityError):
             db.session.commit()
     
     def test_feed_to_dict(self, app_context):
@@ -135,7 +136,7 @@ class TestFeedModel:
         feed = Feed(title='Test Podcast')
         db.session.add(feed)
         
-        with pytest.raises(Exception):
+        with pytest.raises(IntegrityError):
             db.session.commit()
 
 
@@ -210,7 +211,7 @@ class TestEpisodeModel:
         episode2 = Episode(feed_id=feed.id, guid='episode-123')
         db.session.add(episode2)
         
-        with pytest.raises(Exception):
+        with pytest.raises(IntegrityError):
             db.session.commit()
     
     def test_episode_same_guid_different_feeds(self, app_context):
@@ -271,7 +272,7 @@ class TestEpisodeModel:
         episode = Episode(title='Episode 1')
         db.session.add(episode)
         
-        with pytest.raises(Exception):
+        with pytest.raises(IntegrityError):
             db.session.commit()
 
 

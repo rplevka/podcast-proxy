@@ -4,7 +4,6 @@ import time
 from flask import Flask
 from models import db, Feed, Episode
 from database import PodcastDatabase
-from rss_sync import RSSSync
 
 
 @pytest.fixture

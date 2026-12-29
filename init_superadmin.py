@@ -1,7 +1,6 @@
 import secrets
 import string
 from models import db, User, UserRole, Feed
-from datetime import datetime, UTC
 
 def generate_random_password(length=16):
     """Generate a secure random password."""
@@ -26,7 +25,7 @@ def init_superadmin():
         print("=" * 60)
         print("SUPERADMIN ACCOUNT CREATED")
         print("=" * 60)
-        print(f"Username: superadmin")
+        print("Username: superadmin")
         print(f"Password: {password}")
         print("=" * 60)
         print("IMPORTANT: Save this password! It will not be shown again.")

@@ -328,7 +328,6 @@ class TestAudioValidatorIntegration:
     
     def test_realistic_rejection_flow(self, validator):
         content_type = 'application/octet-stream'
-        content_length = 5 * 1024 * 1024
         first_chunk = b'\x7fELF' + b'\x00' * 100
         
         ct_valid, ct_msg = validator.validate_content_type(content_type)

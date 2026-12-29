@@ -5,46 +5,46 @@
 ### Install Test Dependencies
 
 ```bash
-pip install -r requirements.txt
+uv sync --frozen
 ```
 
-This will install pytest along with all other dependencies.
+This installs the runtime and development dependencies, including pytest.
 
 ### Run All Tests
 
 ```bash
-pytest
+uv run --frozen pytest
 ```
 
 ### Run with Verbose Output
 
 ```bash
-pytest -v
+uv run --frozen pytest -v
 ```
 
 ### Run Specific Test File
 
 ```bash
-pytest test_audio_validator.py
+uv run --frozen pytest test_audio_validator.py
 ```
 
 ### Run Specific Test Class
 
 ```bash
-pytest test_audio_validator.py::TestAudioValidator
+uv run --frozen pytest test_audio_validator.py::TestAudioValidator
 ```
 
 ### Run Specific Test
 
 ```bash
-pytest test_audio_validator.py::TestAudioValidator::test_validate_content_type_valid_mpeg
+uv run --frozen pytest test_audio_validator.py::TestAudioValidator::test_validate_content_type_valid_mpeg
 ```
 
 ### Run with Coverage
 
 ```bash
-pip install pytest-cov
-pytest --cov=audio_validator --cov-report=html
+uv sync --frozen
+uv run --frozen pytest --cov=audio_validator --cov-report=html
 ```
 
 This will generate a coverage report in `htmlcov/index.html`.
@@ -104,8 +104,8 @@ To run tests in CI/CD pipelines:
 
 ```bash
 # In your CI configuration
-pip install -r requirements.txt
-pytest --tb=short --junitxml=test-results.xml
+uv sync --frozen
+uv run --frozen pytest --tb=short --junitxml=test-results.xml
 ```
 
 ## Writing New Tests

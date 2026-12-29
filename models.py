@@ -16,7 +16,7 @@ class DownloadStatus:
     DOWNLOADED = 1
     IN_PROGRESS = 2
 
-class User(UserMixin, db.Model):
+class User(UserMixin, db.Model):  # type: ignore[name-defined]
     __tablename__ = 'users'
     
     id = db.Column(db.Integer, primary_key=True)
@@ -49,7 +49,7 @@ class User(UserMixin, db.Model):
             'access_token': self.access_token
         }
 
-class InvitationLink(db.Model):
+class InvitationLink(db.Model):  # type: ignore[name-defined]
     __tablename__ = 'invitation_links'
     
     id = db.Column(db.Integer, primary_key=True)
@@ -80,7 +80,7 @@ class InvitationLink(db.Model):
             'used_at': self.used_at
         }
 
-class Feed(db.Model):
+class Feed(db.Model):  # type: ignore[name-defined]
     __tablename__ = 'feeds'
     
     id = db.Column(db.Integer, primary_key=True)
@@ -111,7 +111,7 @@ class Feed(db.Model):
             'created_at': self.created_at
         }
 
-class Episode(db.Model):
+class Episode(db.Model):  # type: ignore[name-defined]
     __tablename__ = 'episodes'
     
     id = db.Column(db.Integer, primary_key=True)

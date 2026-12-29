@@ -29,7 +29,7 @@ class DownloadManager:
     
     def get_progress(self, episode_id: int) -> dict:
         with self.lock:
-            return self.downloads.get(episode_id, None)
+            return self.downloads.get(episode_id, {})
     
     def get_all_progress(self) -> dict:
         with self.lock:

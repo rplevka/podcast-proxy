@@ -41,13 +41,13 @@ migrate = Migrate(app, db)
 @app.before_request
 def enable_wal_mode():
     """Enable SQLite WAL mode for better concurrency on first request."""
-    if not hasattr(app, '_wal_enabled'):
+    if not app.config.get('WAL_ENABLED'):
         with app.app_context():
             db.session.execute(db.text('PRAGMA journal_mode=WAL'))
             db.session.execute(db.text('PRAGMA busy_timeout=30000'))
             db.session.execute(db.text('PRAGMA synchronous=NORMAL'))
             db.session.commit()
-        app._wal_enabled = True
+        app.config['WAL_ENABLED'] = True
 
 # Initialize Flask-Login
 login_manager = LoginManager()

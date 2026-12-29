@@ -1,6 +1,6 @@
 import feedparser
 import requests
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from database import PodcastDatabase
 
 class RSSSync:
@@ -83,7 +83,7 @@ class RSSSync:
         
         return results
     
-    def _extract_image_url(self, feed: Any) -> str:
+    def _extract_image_url(self, feed: Any) -> Optional[str]:
         if hasattr(feed, 'image') and 'href' in feed.image:
             return feed.image.href
         if 'itunes_image' in feed:
@@ -92,7 +92,7 @@ class RSSSync:
             return feed.itunes_image
         return None
     
-    def _get_enclosure(self, entry: Any) -> Dict[str, Any]:
+    def _get_enclosure(self, entry: Any) -> Optional[Dict[str, Any]]:
         if hasattr(entry, 'enclosures') and entry.enclosures:
             enclosure = entry.enclosures[0]
             return {
@@ -102,7 +102,7 @@ class RSSSync:
             }
         return None
     
-    def _get_duration(self, entry: Any) -> str:
+    def _get_duration(self, entry: Any) -> Optional[str]:
         if 'itunes_duration' in entry:
             return entry.itunes_duration
         return None

@@ -1,0 +1,54 @@
+[project]
+name = "podcast-proxy"
+version = "1.0.0"
+description = "Podcast RSS proxy with on-demand episode caching"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "Flask>=3.1,<4",
+    "Flask-SQLAlchemy>=3.1,<4",
+    "Flask-Migrate>=4.1,<5",
+    "Flask-Login>=0.6.3,<1",
+    "feedparser>=6.0.14,<7",
+    "requests>=2.34,<3",
+    "urllib3>=2.8,<3",
+    "Werkzeug>=3.1,<4",
+    "watchdog>=7.1,<8",
+    "puremagic>=1.28,<3",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2,<10",
+    "pytest-cov>=7.1,<8",
+    "ruff>=0.17,<0.18",
+    "mypy>=2.5,<3",
+    "deptry>=0.25,<0.26",
+    "pip-audit>=2.10,<3",
+]
+
+[tool.uv]
+package = false
+exclude-newer = "7 days"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+exclude = ["^test_.*\\.py$", "^migrations/"]
+check_untyped_defs = true
+disallow_untyped_defs = false
+
+[tool.deptry]
+extend_exclude = ["migrations", "^test_.*\\.py$", "^conftest\\.py$"]
+
+[tool.deptry.per_rule_ignores]
+DEP002 = ["pytest", "pytest-cov", "ruff", "mypy", "deptry", "pip-audit"]

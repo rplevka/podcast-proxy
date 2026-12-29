@@ -1,21 +1,49 @@
-FROM python:3.13-slim
+FROM python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e AS builder
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=0
+
+COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /uvx /bin/
 
 WORKDIR /app
 
-COPY requirements.txt .
+COPY pyproject.toml uv.lock ./
+RUN apk add --no-cache build-base && \
+    uv sync --frozen --no-dev --no-install-project
 
-RUN pip install uv
-RUN uv pip install --system --no-cache-dir -r requirements.txt
-
-COPY . .
-
-RUN mkdir -p downloads && \
-    chmod +x entrypoint.sh
-
-EXPOSE 3000
+FROM python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e AS runtime
 
 ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    VIRTUAL_ENV=/app/.venv \
+    PATH="/app/.venv/bin:$PATH" \
     DB_PATH=/app/podcasts.db \
     DOWNLOADS_DIR=/app/downloads
+
+WORKDIR /app
+
+RUN rm -rf /usr/local/lib/python3.13/site-packages \
+           /usr/local/lib/python3.13/ensurepip \
+           /usr/local/bin/pip* \
+           /sbin/apk /etc/apk /lib/apk /var/cache/apk \
+           /root/.cache
+
+COPY --from=builder /app/.venv /app/.venv
+COPY app.py audio_validator.py auth.py cleanup_sync.py config.py database.py \
+     download_manager.py downloader.py file_watcher.py init_superadmin.py \
+     models.py resume_downloads.py rss_generator.py rss_sync.py entrypoint.sh /app/
+COPY migrations /app/migrations
+COPY static /app/static
+
+RUN addgroup -S -g 10001 app && \
+    adduser -S -D -H -u 10001 -G app -h /app -s /sbin/nologin app && \
+    mkdir -p /app/downloads && \
+    chmod +x /app/entrypoint.sh && \
+    chown -R app:app /app
+
+USER app
+
+EXPOSE 3000
 
 ENTRYPOINT ["./entrypoint.sh"]
