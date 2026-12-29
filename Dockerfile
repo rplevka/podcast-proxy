@@ -1,4 +1,4 @@
-FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7 AS builder
+FROM python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e AS builder
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -9,9 +9,10 @@ COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c080034
 WORKDIR /app
 
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN apk add --no-cache build-base && \
+    uv sync --frozen --no-dev --no-install-project
 
-FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7 AS runtime
+FROM python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e AS runtime
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -22,10 +23,10 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-RUN rm -rf /usr/local/lib/python3.13/site-packages/* \
+RUN rm -rf /usr/local/lib/python3.13/site-packages \
+           /usr/local/lib/python3.13/ensurepip \
            /usr/local/bin/pip* \
-           /usr/lib/apt /var/lib/apt /var/cache/apt \
-           /usr/bin/apt* /usr/bin/dpkg* /usr/sbin/dpkg* \
+           /sbin/apk /etc/apk /lib/apk /var/cache/apk \
            /root/.cache
 
 COPY --from=builder /app/.venv /app/.venv
@@ -35,8 +36,8 @@ COPY app.py audio_validator.py auth.py cleanup_sync.py config.py database.py \
 COPY migrations /app/migrations
 COPY static /app/static
 
-RUN groupadd --system --gid 10001 app && \
-    useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app && \
+RUN addgroup -S -g 10001 app && \
+    adduser -S -D -H -u 10001 -G app -h /app -s /sbin/nologin app && \
     mkdir -p /app/downloads && \
     chmod +x /app/entrypoint.sh && \
     chown -R app:app /app
