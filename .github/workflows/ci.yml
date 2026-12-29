@@ -10,6 +10,12 @@ on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Build, scan, publish, and deploy the current main commit"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -144,7 +150,7 @@ jobs:
           category: /language:${{ matrix.language }}
 
   container:
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' && !(github.event_name == 'workflow_dispatch' && inputs.publish)
     needs: [lint, typecheck, dependencies, test, gitleaks, trivy-fs, osv, codeql]
     runs-on: ubuntu-latest
     steps:
@@ -174,7 +180,7 @@ jobs:
           exit-code: "1"
 
   publish:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)
     needs: [lint, typecheck, dependencies, test, gitleaks, trivy-fs, osv, codeql]
     runs-on: ubuntu-latest
     permissions:
@@ -236,7 +242,7 @@ jobs:
           done <<< "$TARGET_TAGS"
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')
     needs: publish
     runs-on: ubuntu-latest
     environment:

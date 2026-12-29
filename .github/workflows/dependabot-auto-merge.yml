@@ -5,6 +5,7 @@ on:
     types: [opened, reopened, ready_for_review, synchronize]
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
@@ -15,9 +16,36 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - name: Enable auto-merge for Dependabot PR
+      - name: Wait for required checks, merge, and trigger deployment
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-        run: gh pr merge --auto --squash --delete-branch "$PR_URL"
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 80); do
+            state=$(gh pr view "$PR_URL" --json state --jq '.state')
+            if [ "$state" != "OPEN" ]; then
+              echo "PR is no longer open ($state)"
+              exit 0
+            fi
+            merge_state=$(gh pr view "$PR_URL" --json mergeStateStatus --jq '.mergeStateStatus')
+            checks=$(gh pr checks "$PR_URL" --json bucket 2>/dev/null || true)
+            [ -n "$checks" ] || checks='[]'
+            pending=$(printf '%s' "$checks" | jq '[.[] | select(.bucket == "pending")] | length')
+            failed=$(printf '%s' "$checks" | jq '[.[] | select(.bucket == "fail")] | length')
+            if [ "$failed" -gt 0 ]; then
+              echo "Required checks failed; leaving PR open"
+              exit 1
+            fi
+            if [ "$merge_state" = "BEHIND" ]; then
+              gh pr update-branch "$PR_URL" || true
+            elif [ "$pending" -eq 0 ] && [ "$merge_state" = "CLEAN" ]; then
+              gh pr merge --squash --delete-branch "$PR_URL"
+              gh workflow run ci.yml --repo "$GH_REPO" --ref main -f publish=true
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "Timed out waiting for the Dependabot PR to become mergeable" >&2
+          exit 1

@@ -28,6 +28,8 @@ and deployment runs only from a protected GitHub environment.
 - Dependabot updates Python, GitHub Actions, and Docker dependencies daily with
   a 7-day cooldown. Minor and patch updates are grouped, major updates stay
   separate, and pull requests auto-rebase and auto-merge after required checks.
+  After a Dependabot merge, the workflow triggers the main publish-and-deploy
+  pipeline explicitly so production receives the merged update.
 - Unused or undeclared dependencies are caught by `deptry`.
 - All third-party Actions are pinned to full commit SHAs and Docker base images
   are pinned by digest.
