@@ -26,8 +26,8 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-RUN rm -rf /usr/local/lib/python3.13/site-packages \
-           /usr/local/lib/python3.13/ensurepip \
+RUN rm -rf "$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')" \
+           "$(python -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')/ensurepip" \
            /usr/local/bin/pip* \
            /sbin/apk /etc/apk /lib/apk /var/cache/apk \
            /root/.cache
