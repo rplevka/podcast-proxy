@@ -32,9 +32,6 @@ jobs:
             echo "Refreshing Dependabot PR #$pr ($login)"
             dependabot_prs="$dependabot_prs $pr"
             gh pr update-branch "$pr" || true
-            if [ "$(gh pr view "$pr" --json autoMergeRequest --jq '.autoMergeRequest')" = "null" ]; then
-              gh pr merge --auto --squash --delete-branch "$pr" || true
-            fi
           done
           for attempt in 1 2 3 4 5 6 7 8; do
             for pr in $dependabot_prs; do
