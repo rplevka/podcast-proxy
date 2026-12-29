@@ -32,8 +32,13 @@ COPY app.py audio_validator.py auth.py cleanup_sync.py config.py database.py \
 COPY migrations /app/migrations
 COPY static /app/static
 
-RUN mkdir -p /app/downloads && \
-    chmod +x /app/entrypoint.sh
+RUN groupadd --system --gid 10001 app && \
+    useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app && \
+    mkdir -p /app/downloads && \
+    chmod +x /app/entrypoint.sh && \
+    chown -R app:app /app
+
+USER app
 
 EXPOSE 3000
 
