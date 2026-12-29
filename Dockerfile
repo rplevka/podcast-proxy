@@ -1,4 +1,4 @@
-FROM python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f AS builder
+FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7 AS builder
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
@@ -11,7 +11,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
-FROM python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f AS runtime
+FROM python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7 AS runtime
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -22,8 +22,11 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-RUN python -m pip uninstall -y pip && \
-    rm -rf /root/.cache
+RUN rm -rf /usr/local/lib/python3.13/site-packages/* \
+           /usr/local/bin/pip* \
+           /usr/lib/apt /var/lib/apt /var/cache/apt \
+           /usr/bin/apt* /usr/bin/dpkg* /usr/sbin/dpkg* \
+           /root/.cache
 
 COPY --from=builder /app/.venv /app/.venv
 COPY app.py audio_validator.py auth.py cleanup_sync.py config.py database.py \
