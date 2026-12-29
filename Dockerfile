@@ -33,9 +33,8 @@ RUN rm -rf "$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))'
            /root/.cache
 
 COPY --from=builder /app/.venv /app/.venv
-COPY app.py audio_validator.py auth.py cleanup_sync.py config.py database.py \
-     download_manager.py downloader.py file_watcher.py init_superadmin.py \
-     models.py resume_downloads.py rss_generator.py rss_sync.py entrypoint.sh /app/
+COPY *.py /app/
+COPY entrypoint.sh /app/entrypoint.sh
 COPY migrations /app/migrations
 COPY static /app/static
 
