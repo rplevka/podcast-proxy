@@ -77,6 +77,10 @@ def index():
         return send_file('static/login.html')
     return send_file('static/index.html')
 
+@app.route('/health')
+def health():
+    return jsonify({'status': 'ok', 'version': os.getenv('APP_VERSION', 'dev')})
+
 @app.route('/login')
 def login_page():
     return send_file('static/login.html')

@@ -157,6 +157,8 @@ jobs:
           push: false
           load: true
           platforms: linux/amd64
+          build-args: |
+            APP_VERSION=${{ github.sha }}
           tags: podcast-proxy:scan
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -205,6 +207,8 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
+          build-args: |
+            APP_VERSION=${{ github.sha }}
           tags: ${{ env.IMAGE_NAME }}:scan-${{ github.run_id }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
@@ -252,21 +256,24 @@ jobs:
           curl -fsS --retry 3 --retry-delay 5 --max-time 120 \
             -X POST "$WEBHOOK_URL" \
             -H "Authorization: Bearer $WEBHOOK_TOKEN"
-      - name: Verify deployment health
+      - name: Verify deployed version
         env:
           HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL }}
+          TARGET_VERSION: ${{ github.sha }}
         run: |
           set -euo pipefail
           if [ -z "$HEALTHCHECK_URL" ]; then
             echo "HEALTHCHECK_URL is not configured; skipping health check"
             exit 0
           fi
-          for attempt in $(seq 1 18); do
-            if curl -fsS --max-time 10 "$HEALTHCHECK_URL" >/dev/null; then
-              echo "Deployment is healthy (attempt $attempt)"
+          for attempt in $(seq 1 24); do
+            body=$(curl -fsS --max-time 10 "$HEALTHCHECK_URL" || true)
+            version=$(printf '%s' "$body" | jq -r '.version // empty' 2>/dev/null || true)
+            if [ "$version" = "$TARGET_VERSION" ]; then
+              echo "Deployment is healthy at revision $version (attempt $attempt)"
               exit 0
             fi
             sleep 5
           done
-          echo "Deployment health check failed: $HEALTHCHECK_URL" >&2
+          echo "Deployment health check failed: expected revision $TARGET_VERSION at $HEALTHCHECK_URL" >&2
           exit 1
