@@ -1,7 +1,6 @@
 # Podcast RSS Proxy
 
-[![Run Tests](https://github.com/rplevka/podcast-rss-proxy/actions/workflows/test.yml/badge.svg)](https://github.com/rplevka/podcast-rss-proxy/actions/workflows/test.yml)
-[![Build and Push Docker Image](https://github.com/rplevka/podcast-rss-proxy/actions/workflows/build-and-push.yml/badge.svg)](https://github.com/rplevka/podcast-rss-proxy/actions/workflows/build-and-push.yml)
+[![CI/CD](https://github.com/rplevka/podcast-proxy/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rplevka/podcast-proxy/actions/workflows/ci.yml)
 
 A Python-based web server that acts as a podcast RSS proxy. It allows you to add multiple podcast RSS feeds, automatically syncs episodes, downloads them on-demand (acting as a cache), and regenerates new RSS feeds pointing to the cached files.
 
@@ -41,23 +40,17 @@ A Python-based web server that acts as a podcast RSS proxy. It allows you to add
    cd <path/to>/podcast-rss-proxy
    ```
 
-2. **Create a virtual environment** (recommended):
+2. **Install dependencies with uv** (the lockfile pins exact versions):
    ```bash
-   python3 -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
+   uv sync --frozen
    ```
 
-3. **Install dependencies**:
+3. **Start the server**:
    ```bash
-   pip install -r requirements.txt
+   uv run --frozen python app.py
    ```
 
-4. **Start the server**:
-   ```bash
-   python app.py
-   ```
-
-5. **Access the web interface**:
+4. **Access the web interface**:
    Open your browser to `http://localhost:3000`
 
 3. **Add a podcast feed**:
@@ -195,7 +188,8 @@ podcast-rss-proxy/
 ├── rss_sync.py         # RSS feed syncing logic
 ├── downloader.py       # Episode download manager
 ├── rss_generator.py    # RSS feed generator
-├── requirements.txt    # Python dependencies
+├── pyproject.toml      # Python dependencies
+├── uv.lock             # Locked dependency versions and hashes
 ├── static/
 │   └── index.html      # Web UI
 ├── downloads/          # Cached episode files (created automatically)
@@ -220,48 +214,25 @@ podcast-rss-proxy/
 
 ## Requirements
 
-- Python 3.7+
-- Flask
-- feedparser
-- requests
-- xmltodict
-- watchdog
-- puremagic (for enhanced file validation)
+- Python 3.11+
+- uv (dependency management and frozen lockfile installs)
+- Dependencies are declared in `pyproject.toml` and pinned in `uv.lock`
 
 ## CI/CD
 
-The project uses GitHub Actions for continuous integration and deployment.
+The project uses GitHub Actions for continuous integration, container publishing, and deployment.
 
-### Workflows
+The pipeline is defined in `.github/workflows/ci.yml` and runs on pull requests, pushes to `main`, version tags, a daily schedule, and manual dispatch. Required checks cover:
 
-#### Test Workflow (`.github/workflows/test.yml`)
-- **Triggers**: Push to main, pull requests, manual dispatch
-- **Matrix testing**: Python 3.9, 3.10, 3.11, 3.12, 3.13
-- **Steps**:
-  - Runs full test suite with pytest
-  - Generates coverage report (Python 3.13 only)
-  - Uploads coverage to Codecov
-- **Status**: Required to pass before Docker image build
+- Lint (`ruff`) and typecheck (`mypy`)
+- Lockfile verification, dependency hygiene (`deptry`), and the 7-day release-age gate
+- Tests on Python 3.11 and 3.13
+- Secret scanning (`gitleaks`), filesystem scanning (`trivy`), OSV dependency scanning, and CodeQL
+- Container build and image scanning before tags are promoted
 
-#### Build and Push Workflow (`.github/workflows/build-and-push.yml`)
-- **Triggers**: 
-  - Push to main (after tests pass)
-  - Version tags (v*)
-  - Manual dispatch
-  - After test workflow completes successfully
-- **Steps**:
-  - Builds multi-platform Docker image (amd64, arm64)
-  - Pushes to GitHub Container Registry (ghcr.io)
-  - Tags with branch name, SHA, and version
-- **Dependency**: Only runs if tests pass or manually triggered
+Images are published to `ghcr.io/rplevka/podcast-rss-proxy` only after all checks pass. Pushes to `main` then trigger the Portainer updater for the `podcast-proxy` stack and verify the public health URL.
 
-### Workflow Dependencies
-
-```
-Push to main → Run Tests → Build and Push Docker Image → ghcr.io
-```
-
-The build workflow will not run if tests fail, ensuring only validated code is deployed.
+Dependabot updates Python, GitHub Actions, and Docker dependencies daily with a 7-day cooldown. See `docs/SUPPLY_CHAIN.md` for the full control matrix and exception policy.
 
 ## Testing
 
@@ -270,18 +241,17 @@ The project includes a comprehensive test suite for the audio validator.
 ### Run Tests
 
 ```bash
-# Install dependencies including pytest
-pip install -r requirements.txt
+# Install dependencies including development tools
+uv sync --frozen
 
 # Run all tests
-pytest
+uv run --frozen pytest
 
 # Run with verbose output
-pytest -v
+uv run --frozen pytest -v
 
 # Run with coverage
-pip install pytest-cov
-pytest --cov=audio_validator --cov-report=html
+uv run --frozen pytest --cov=audio_validator --cov-report=html
 ```
 
 See [TESTING.md](TESTING.md) for detailed testing documentation.

@@ -1,7 +1,6 @@
 import os
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
-from database import PodcastDatabase
 from models import Episode, DownloadStatus
 import config
 

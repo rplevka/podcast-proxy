@@ -4,7 +4,7 @@ from models import db, Feed, Episode, DownloadStatus
 from email.utils import parsedate_to_datetime
 
 class PodcastDatabase:
-    def __init__(self, db_path: str = None):
+    def __init__(self, db_path: Optional[str] = None):
         pass
     
     def add_feed(self, url: str, metadata: Optional[Dict[str, Any]] = None) -> int:
@@ -97,7 +97,7 @@ class PodcastDatabase:
                 if ep.get('pub_date'):
                     return parsedate_to_datetime(ep['pub_date']).timestamp()
                 return 0
-            except:
+            except Exception:
                 return 0
         
         episode_dicts.sort(key=get_sort_key, reverse=True)

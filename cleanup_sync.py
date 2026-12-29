@@ -1,7 +1,6 @@
 import os
 from database import PodcastDatabase
 from models import Episode, DownloadStatus, db
-import config
 
 def sync_database_with_filesystem():
     """
@@ -34,7 +33,7 @@ def sync_database_with_filesystem():
     
     db.session.commit()
     
-    print(f"\nSync complete:")
+    print("\nSync complete:")
     print(f"  Total episodes checked: {total_checked}")
     print(f"  Episodes marked as missing: {total_marked_missing}")
 

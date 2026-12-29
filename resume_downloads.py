@@ -1,7 +1,6 @@
 import threading
 from database import PodcastDatabase
 from downloader import Downloader
-from download_manager import DownloadManager
 
 def resume_interrupted_downloads(db: PodcastDatabase, downloader: Downloader, flask_app=None):
     in_progress = db.get_in_progress_downloads()

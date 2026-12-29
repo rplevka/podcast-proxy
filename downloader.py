@@ -1,7 +1,6 @@
 import os
 import requests
 from pathlib import Path
-from typing import Optional
 from database import PodcastDatabase
 from audio_validator import AudioValidator
 import config
