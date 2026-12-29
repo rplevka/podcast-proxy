@@ -14,8 +14,11 @@ RUN apk add --no-cache build-base && \
 
 FROM python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b AS runtime
 
+ARG APP_VERSION=dev
+
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
+    APP_VERSION=${APP_VERSION} \
     VIRTUAL_ENV=/app/.venv \
     PATH="/app/.venv/bin:$PATH" \
     DB_PATH=/app/podcasts.db \
@@ -23,8 +26,8 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-RUN rm -rf /usr/local/lib/python3.13/site-packages \
-           /usr/local/lib/python3.13/ensurepip \
+RUN rm -rf "$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')" \
+           "$(python -c 'import sysconfig; print(sysconfig.get_path("stdlib"))')/ensurepip" \
            /usr/local/bin/pip* \
            /sbin/apk /etc/apk /lib/apk /var/cache/apk \
            /root/.cache
