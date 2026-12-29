@@ -31,6 +31,15 @@ class PodcastDatabase:
                 currency=metadata.get('currency', 'USD')
             )
             db.session.add(feed)
+
+        if 'auth_username' in metadata:
+            auth_username = metadata.get('auth_username')
+            if auth_username:
+                feed.auth_username = auth_username
+                feed.auth_password = metadata.get('auth_password') or ''
+            else:
+                feed.auth_username = None
+                feed.auth_password = None
         
         db.session.commit()
         return feed.id
@@ -39,13 +48,13 @@ class PodcastDatabase:
         feeds = Feed.query.order_by(Feed.created_at.desc()).all()
         return [feed.to_dict() for feed in feeds]
     
-    def get_feed(self, feed_id: int) -> Optional[Dict[str, Any]]:
+    def get_feed(self, feed_id: int, include_credentials: bool = False) -> Optional[Dict[str, Any]]:
         feed = db.session.get(Feed, feed_id)
-        return feed.to_dict() if feed else None
+        return feed.to_dict(include_credentials=include_credentials) if feed else None
     
-    def get_feed_by_url(self, url: str) -> Optional[Dict[str, Any]]:
+    def get_feed_by_url(self, url: str, include_credentials: bool = False) -> Optional[Dict[str, Any]]:
         feed = Feed.query.filter_by(original_url=url).first()
-        return feed.to_dict() if feed else None
+        return feed.to_dict(include_credentials=include_credentials) if feed else None
     
     def delete_feed(self, feed_id: int):
         feed = db.session.get(Feed, feed_id)
