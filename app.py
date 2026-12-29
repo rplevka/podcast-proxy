@@ -17,6 +17,7 @@ from resume_downloads import resume_interrupted_downloads
 from flask_migrate import Migrate
 from auth import admin_required, poweruser_required, can_modify_feed
 from init_superadmin import run_initialization
+from feed_auth import basic_auth_for_url, parse_feed_credentials, split_url_credentials
 import config
 import secrets
 
@@ -114,21 +115,29 @@ def get_feeds():
 @app.route('/api/feeds', methods=['POST'])
 @poweruser_required
 def add_feed():
-    data = request.json
+    data = request.json or {}
     url = data.get('url')
     price = data.get('price')
     currency = data.get('currency', 'USD')
     
     if not url:
         return jsonify({'error': 'URL is required'}), 400
+
+    try:
+        clean_url, auth_username, auth_password = parse_feed_credentials(data, url)
+    except ValueError as e:
+        return jsonify({'error': str(e)}), 400
     
     try:
         metadata = {}
         if price is not None:
             metadata['price'] = price
             metadata['currency'] = currency
+        if auth_username is not None:
+            metadata['auth_username'] = auth_username
+            metadata['auth_password'] = auth_password or ''
         
-        feed_id = podcast_db.add_feed(url, metadata)
+        feed_id = podcast_db.add_feed(clean_url, metadata)
         
         feed_obj = db.session.get(Feed, feed_id)
         if feed_obj:
@@ -176,14 +185,45 @@ def update_feed(feed_id):
     if not can_modify_feed(current_user, feed_obj):
         return jsonify({'error': 'You do not have permission to update this feed'}), 403
     
-    data = request.json
+    data = request.json or {}
+    has_url = 'url' in data
+    has_auth_update = 'auth_username' in data or 'auth_password' in data
+
+    if not has_url and not has_auth_update:
+        return jsonify({'error': 'URL or credentials are required'}), 400
+
     new_url = data.get('url')
-    
-    if not new_url:
-        return jsonify({'error': 'URL is required'}), 400
-    
-    # Update the feed URL
-    feed_obj.original_url = new_url
+    url_username = None
+    url_password = None
+    if has_url:
+        if not new_url:
+            return jsonify({'error': 'URL is required'}), 400
+        new_url, url_username, url_password = split_url_credentials(new_url)
+
+    if has_auth_update or url_username is not None:
+        username = data.get('auth_username')
+        password = data.get('auth_password')
+        if username is None and url_username is not None:
+            username = url_username
+            if password is None:
+                password = url_password
+
+        if username == '':
+            if password:
+                return jsonify({'error': 'auth_username is required when auth_password is provided'}), 400
+            feed_obj.auth_username = None
+            feed_obj.auth_password = None
+        elif username is None:
+            if password:
+                return jsonify({'error': 'auth_username is required when auth_password is provided'}), 400
+            return jsonify({'error': 'auth_username is required'}), 400
+        else:
+            feed_obj.auth_username = str(username)
+            feed_obj.auth_password = '' if password is None else str(password)
+
+    if has_url:
+        feed_obj.original_url = new_url
+
     db.session.commit()
     
     # Trigger background sync
@@ -346,7 +386,14 @@ def serve_episode(episode_id):
         headers = {
             'User-Agent': 'Mozilla/5.0 (compatible; ferorss/1.0)'
         }
-        response = requests.get(episode['original_url'], stream=True, verify=False, headers=headers)
+        feed = podcast_db.get_feed(episode['feed_id'], include_credentials=True)
+        auth = basic_auth_for_url(
+            feed['original_url'],
+            feed.get('auth_username'),
+            feed.get('auth_password'),
+            target_url=episode['original_url'],
+        ) if feed else None
+        response = requests.get(episode['original_url'], stream=True, verify=False, headers=headers, auth=auth)
         response.raise_for_status()
         
         content_type = response.headers.get('Content-Type', 'audio/mpeg')

@@ -2,13 +2,14 @@ import feedparser
 import requests
 from typing import Dict, Any, List, Optional
 from database import PodcastDatabase
+from feed_auth import basic_auth_for_url
 
 class RSSSync:
     def __init__(self, database: PodcastDatabase):
         self.db = database
     
     def sync_feed(self, feed_id: int) -> Dict[str, Any]:
-        feed = self.db.get_feed(feed_id)
+        feed = self.db.get_feed(feed_id, include_credentials=True)
         if not feed:
             raise ValueError(f"Feed {feed_id} not found")
         
@@ -18,7 +19,12 @@ class RSSSync:
             headers = {
                 'User-Agent': 'Mozilla/5.0 (compatible; ferorss/1.0)'
             }
-            response = requests.get(feed['original_url'], timeout=30, verify=False, headers=headers)
+            auth = basic_auth_for_url(
+                feed['original_url'],
+                feed.get('auth_username'),
+                feed.get('auth_password'),
+            )
+            response = requests.get(feed['original_url'], timeout=30, verify=False, headers=headers, auth=auth)
             response.raise_for_status()
             
             parsed = feedparser.parse(response.content)

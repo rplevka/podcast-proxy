@@ -3,6 +3,7 @@ import requests
 from pathlib import Path
 from database import PodcastDatabase
 from audio_validator import AudioValidator
+from feed_auth import basic_auth_for_url
 import config
 
 class Downloader:
@@ -42,7 +43,14 @@ class Downloader:
             headers = {
                 'User-Agent': 'Mozilla/5.0 (compatible; ferorss/1.0)'
             }
-            response = requests.get(episode['original_url'], stream=True, timeout=60, verify=False, headers=headers)
+            feed = self.db.get_feed(episode['feed_id'], include_credentials=True)
+            auth = basic_auth_for_url(
+                feed['original_url'],
+                feed.get('auth_username'),
+                feed.get('auth_password'),
+                target_url=episode['original_url'],
+            ) if feed else None
+            response = requests.get(episode['original_url'], stream=True, timeout=60, verify=False, headers=headers, auth=auth)
             response.raise_for_status()
             
             total_size = int(response.headers.get('content-length', 0))

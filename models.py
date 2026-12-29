@@ -92,12 +92,14 @@ class Feed(db.Model):  # type: ignore[name-defined]
     owner_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     price = db.Column(db.Numeric(10, 2), nullable=True)
     currency = db.Column(db.String(3), default='USD')
+    auth_username = db.Column(db.String(200), nullable=True)
+    auth_password = db.Column(db.String(500), nullable=True)
     created_at = db.Column(db.Integer, default=lambda: int(datetime.now(UTC).timestamp()))
     
     episodes = db.relationship('Episode', backref='feed', lazy=True, cascade='all, delete-orphan')
     
-    def to_dict(self):
-        return {
+    def to_dict(self, include_credentials: bool = False):
+        data = {
             'id': self.id,
             'original_url': self.original_url,
             'title': self.title,
@@ -108,8 +110,13 @@ class Feed(db.Model):  # type: ignore[name-defined]
             'owner_username': self.owner.username if self.owner else None,
             'price': float(self.price) if self.price else None,
             'currency': self.currency,
+            'has_auth': bool(self.auth_username),
             'created_at': self.created_at
         }
+        if include_credentials:
+            data['auth_username'] = self.auth_username
+            data['auth_password'] = self.auth_password
+        return data
 
 class Episode(db.Model):  # type: ignore[name-defined]
     __tablename__ = 'episodes'

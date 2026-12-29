@@ -8,6 +8,7 @@ A Python-based web server that acts as a podcast RSS proxy. It allows you to add
 
 - **Feed Management**: Add and manage multiple podcast RSS feeds
 - **Automatic Syncing**: Background sync every hour to fetch new episodes
+- **Protected Feeds**: Optional HTTP Basic auth for upstream feeds and episode downloads
 - **On-Demand Caching**: Episodes are downloaded automatically when accessed
 - **RSS Regeneration**: Generates new RSS feeds pointing to cached episodes
 - **Modern Web UI**: Beautiful interface to manage feeds and episodes
@@ -55,8 +56,9 @@ A Python-based web server that acts as a podcast RSS proxy. It allows you to add
 
 3. **Add a podcast feed**:
    - Enter the original RSS feed URL in the input field
+   - For protected feeds, enter the HTTP Basic auth username and password (or use a URL with embedded userinfo; credentials are stored separately and stripped from the saved URL)
    - Click "Add Feed"
-   - The server will automatically sync the feed and fetch episode metadata
+   - The server will automatically sync the feed and fetch episode metadata. Credentials are only sent to the feed's own origin, never to third-party episode hosts.
 
 4. **Get your proxied RSS feed**:
    - Click "Copy RSS URL" for any feed
