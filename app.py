@@ -125,8 +125,8 @@ def add_feed():
 
     try:
         clean_url, auth_username, auth_password = parse_feed_credentials(data, url)
-    except ValueError as e:
-        return jsonify({'error': str(e)}), 400
+    except ValueError:
+        return jsonify({'error': 'Invalid feed credentials'}), 400
     
     try:
         metadata = {}
